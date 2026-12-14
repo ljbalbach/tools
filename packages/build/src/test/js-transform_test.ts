@@ -45,7 +45,7 @@ suite('jsTransform', () => {
           jsTransform('async function test() { await 0; }', {compile: 'es5'});
       assert.include(result, '_asyncToGenerator');
       assert.notInclude(result, 'async function test');
-      assert.include(result, 'regeneratorRuntime');
+      assert.include(result, 'regenerator-runtime');
     });
 
     test('compiles ES2017 to ES2015', async () => {
@@ -111,7 +111,7 @@ suite('jsTransform', () => {
 
   suite('regenerator runtime', () => {
     const asyncJs = `async () => { await myFunction(); } `;
-    const regeneratorSnippet = `regeneratorRuntime=`;
+    const regeneratorSnippet = `function _regenerator()`;
 
     test('inlined when external helpers are disabled', () => {
       const result =
@@ -436,5 +436,13 @@ suite('jsTransform', () => {
     const result = jsTransform(input, {compile: true, minify: true});
 
     assert.include(result, 'bar');
+  });
+
+  test('compiles ES2020+ syntax (optional chaining, nullish coalescing, logical assignment)', () => {
+    const input = `const a = obj?.prop ?? 'fallback'; let b; b ||= 1;`;
+    const output = jsTransform(input, {compile: 'es2018'});
+    assert.notInclude(output, '?.');
+    assert.notInclude(output, '??');
+    assert.notInclude(output, '||=');
   });
 });

@@ -22,56 +22,15 @@ import {dynamicImportAmd} from './babel-plugin-dynamic-import-amd';
 import {rewriteImportMeta} from './babel-plugin-import-meta';
 import * as externalJs from './external-js';
 
-// TODO(aomarks) Switch to babel-preset-env. But how do we get just syntax
-// plugins without turning on transformation, for the case where we are
-// minifying but not compiling?
+const babelPresetEnv = require('@babel/preset-env');
 
-// Syntax and transform plugins for ES2015. This is roughly equivalent to
-// @babel/preset-es2015, with modules removed and
-// @babel/plugin-transform-classes pinned to v7.0.0-beta.35 to avoid
-// https://github.com/babel/babel/issues/7506 . As mentioned in the bug, native
-// constructors are wrapped with a ES5 'class' which has a constructor that does
-// nothing; however, the custom elements polyfill needs the polyfilled
-// constructor to be called so that it can supply the element being upgraded as
-// the object to use for `this`.
-const babelTransformEs2015 = [
-  require('@babel/plugin-transform-template-literals'),
-  require('@babel/plugin-transform-literals'),
-  require('@babel/plugin-transform-function-name'),
-  require('@babel/plugin-transform-arrow-functions'),
-  require('@babel/plugin-transform-block-scoped-functions'),
-  require('@babel/plugin-transform-classes'),
-  require('@babel/plugin-transform-object-super'),
-  require('@babel/plugin-transform-shorthand-properties'),
-  require('@babel/plugin-transform-duplicate-keys'),
-  require('@babel/plugin-transform-computed-properties'),
-  require('@babel/plugin-transform-for-of'),
-  require('@babel/plugin-transform-sticky-regex'),
-  require('@babel/plugin-transform-unicode-regex'),
-  require('@babel/plugin-transform-spread'),
-  require('@babel/plugin-transform-parameters'),
-  require('@babel/plugin-transform-destructuring'),
-  require('@babel/plugin-transform-block-scoping'),
-  require('@babel/plugin-transform-typeof-symbol'),
-  require('@babel/plugin-transform-instanceof'),
-  [
-    require('@babel/plugin-transform-regenerator'),
-    {async: false, asyncGenerators: false}
-  ],
-];
-
-const babelTransformEs2016 = [
-  require('@babel/plugin-transform-exponentiation-operator'),
-];
-
-const babelTransformEs2017 = [
-  require('@babel/plugin-transform-async-to-generator'),
-];
-
-const babelTransformEs2018 = [
-  require('@babel/plugin-proposal-object-rest-spread'),
-  require('@babel/plugin-proposal-async-generator-functions'),
-];
+const presetEnvTargets: {[target: string]: {[engine: string]: string}} = {
+  'es5': {ie: '11'},
+  'es2015': {chrome: '51'},
+  'es2016': {chrome: '52'},
+  'es2017': {chrome: '58'},
+  'es2018': {chrome: '64'},
+};
 
 // Loading this plugin removes inlined Babel helpers.
 const babelExternalHelpersPlugin = require('@babel/plugin-external-helpers');
@@ -82,20 +41,8 @@ const babelTransformModulesAmd = [
   require('@babel/plugin-transform-modules-amd'),
 ];
 
-// We enumerate syntax plugins that would automatically be loaded by our
-// transform plugins because we need to support the configuration where we
-// minify but don't compile, and don't want Babel to error when it encounters
-// syntax that we support when compiling.
-const babelSyntaxPlugins = [
-  // ES2017 and below syntax plugins are included by default.
-  // ES2018 (partial)
-  require('@babel/plugin-syntax-object-rest-spread'),
-  require('@babel/plugin-syntax-async-generators'),
-  // Future
-  // require('@babel/plugin-syntax-export-extensions'),
-  require('@babel/plugin-syntax-dynamic-import'),
-  require('@babel/plugin-syntax-import-meta'),
-];
+// tslint:disable-next-line: no-any
+const babelSyntaxPlugins: any[] = [];
 
 const babelPresetMinify = require('babel-preset-minify')({}, {
 
@@ -191,7 +138,8 @@ export function jsTransform(js: string, options: JsTransformOptions): string {
   // 1) plugins, first to last
   // 2) presets, last to first
   const plugins = [...babelSyntaxPlugins];
-  const presets = [];
+  // tslint:disable-next-line: no-any
+  const presets: any[] = [];
 
   if (options.externalHelpers) {
     plugins.push([
@@ -204,24 +152,16 @@ export function jsTransform(js: string, options: JsTransformOptions): string {
     // Minify last, so push first.
     presets.push(babelPresetMinify);
   }
-  if (options.compile === true || options.compile === 'es5') {
+  const compileTarget = options.compile === true ? 'es5' : options.compile;
+  if (compileTarget && presetEnvTargets[compileTarget]) {
     doBabelTransform = true;
-    plugins.push(...babelTransformEs2015);
-    plugins.push(...babelTransformEs2016);
-    plugins.push(...babelTransformEs2017);
-    plugins.push(...babelTransformEs2018);
-  } else if (options.compile === 'es2015') {
-    doBabelTransform = true;
-    plugins.push(...babelTransformEs2016);
-    plugins.push(...babelTransformEs2017);
-    plugins.push(...babelTransformEs2018);
-  } else if (options.compile === 'es2016') {
-    doBabelTransform = true;
-    plugins.push(...babelTransformEs2017);
-    plugins.push(...babelTransformEs2018);
-  } else if (options.compile === 'es2017') {
-    doBabelTransform = true;
-    plugins.push(...babelTransformEs2018);
+    presets.push([
+      babelPresetEnv,
+      {
+        targets: presetEnvTargets[compileTarget],
+        modules: false,
+      },
+    ]);
   }
   if (options.moduleResolution === 'node') {
     if (!options.filePath) {

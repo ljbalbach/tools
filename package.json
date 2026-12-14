@@ -10,6 +10,7 @@
   "scripts": {
     "bootstrap": "SKIP_WCT_SAUCE_POSTINSTALL_DOWNLOAD=1 lerna bootstrap --ci",
     "build": "lerna run build --stream",
+    "bundle:cli": "bash scripts/bundle-cli.sh",
     "format": "lerna run format --stream",
     "lint": "lerna run lint --stream",
     "nuke": "rm -rf package-lock.json node_modules && npm install && lerna exec \"rm -f package-lock.json npm-shrinkwrap.json\" && lerna clean --yes && lerna bootstrap && lerna exec --stream -- \"test -f package-lock.json || npm install --package-lock-only\"",
@@ -19,16 +20,17 @@
     "test:integration": "lerna run test:integration --stream --concurrency 1",
     "test:integration:parallel": "lerna run test:integration --stream --parallel",
     "test:integration:windows": "lerna run test:integration --stream --ignore web-component-tester --ignore @polymer/esm-amd-loader --concurrency 1",
-    "test:unit": "lerna run test:unit --stream --concurrency 1",
+    "test:unit": "lerna run test:unit --scope=\"{polymer-analyzer,polymer-build}\"",
+    "test:unit:all": "lerna run test:unit --stream --concurrency 1",
     "test:unit:parallel": "lerna run test:unit --stream --parallel",
     "test:unit:windows": "lerna run test:unit --stream --ignore polyserve --ignore web-component-tester --ignore @polymer/gen-typescript-declarations",
     "update-goldens": "lerna run update-goldens --stream"
   },
   "devDependencies": {
-    "@types/chai-as-promised": "^7.1.0",
+    "@types/chai-as-promised": "7.1.0",
     "@types/chai-subset": "^1.3.1",
     "@types/node": "^10.5.2",
-    "@types/sinon-chai": "^2.7.32",
+    "@types/sinon-chai": "2.7.32",
     "chai-as-promised": "^7.1.1",
     "chai-subset": "^1.6.0",
     "lerna": "~3.13.0",
@@ -39,7 +41,7 @@
     "node": ">=8"
   },
   "dependencies": {
-    "@types/chai": "^4.1.3",
+    "@types/chai": "4.2.0",
     "@types/mocha": "^5.2.1",
     "chai": "^4.1.2",
     "clang-format": "^1.2.4",
@@ -49,5 +51,8 @@
     "rollup-plugin-node-resolve": "^3.3.0",
     "tslint": "^5.10.0",
     "typescript-json-schema": "^0.25.1"
+  },
+  "overrides": {
+    "@types/sinon": "5.0.7"
   }
 }
