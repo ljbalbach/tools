@@ -31,7 +31,7 @@ node -e '
     "polymer-analyzer": "file:../" + process.argv[1],
     "polymer-build": "file:../" + process.argv[2]
   };
-  pkg.bundleDependencies = Object.keys(pkg.dependencies);
+  pkg.bundleDependencies = Object.keys(pkg.dependencies).filter(d => d !== "bower");
   fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2));
 ' "$ANALYZER_TGZ" "$BUILD_TGZ"
 
