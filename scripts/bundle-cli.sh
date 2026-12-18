@@ -15,11 +15,11 @@ echo "2. Packing patched internal packages..."
 ANALYZER_TGZ=$(cd "$ROOT_DIR/packages/analyzer" && npm pack --pack-destination "$STAGE_DIR" | tail -n 1)
 BUILD_TGZ=$(cd "$ROOT_DIR/packages/build" && npm pack --pack-destination "$STAGE_DIR" | tail -n 1)
 
-echo "3. Staging polymer-cli with bundled dependencies..."
-cp -R "$CLI_DIR" "$STAGE_DIR/cli"
-cd "$STAGE_DIR/cli"
+echo "3. Staging polymer-cli with all bundled dependencies..."
+cp -R "$CLI_DIR" "$STAGE_DIR/package"
+cd "$STAGE_DIR/package"
 
-rm -rf node_modules
+rm -rf node_modules package-lock.json
 
 node -e '
   const fs = require("fs");
@@ -31,7 +31,7 @@ node -e '
     "polymer-analyzer": "file:../" + process.argv[1],
     "polymer-build": "file:../" + process.argv[2]
   };
-  pkg.bundleDependencies = Object.keys(pkg.dependencies).filter(d => d !== "bower");
+  pkg.bundleDependencies = Object.keys(pkg.dependencies);
   fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2));
 ' "$ANALYZER_TGZ" "$BUILD_TGZ"
 
@@ -46,8 +46,10 @@ node -e '
   fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2));
 '
 
-echo "4. Packing standalone archive..."
-ARCHIVE_NAME=$(npm pack --pack-destination "$ROOT_DIR" | tail -n 1)
-mv "$ROOT_DIR/$ARCHIVE_NAME" "$ROOT_DIR/polymer-cli-bundled.tgz"
+# Remove transient files that npm pack normally excludes
+rm -rf package-lock.json src test custom_typings tsconfig.json tslint.json
+
+echo "4. Packing standalone archive (using tar to preserve bower nested node_modules)..."
+COPYFILE_DISABLE=1 tar -czf "$ROOT_DIR/polymer-cli-bundled.tgz" -C "$STAGE_DIR" package
 
 echo "Done: $ROOT_DIR/polymer-cli-bundled.tgz"
